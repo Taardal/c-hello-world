@@ -1,0 +1,45 @@
+cmake_minimum_required(VERSION 4.0.0)
+set(CMAKE_C_STANDARD 23)
+
+project(hello)
+
+set(target ${PROJECT_NAME})
+set(bin_dir ${PROJECT_SOURCE_DIR}/bin)
+set(src_dir ${PROJECT_SOURCE_DIR}/src)
+
+set(
+    src_files
+    ${src_dir}/main.c
+    ${src_dir}/game.c
+    ${src_dir}/game.h
+    ${src_dir}/numbers.h
+    ${src_dir}/window.c
+    ${src_dir}/window.h
+)
+
+add_executable(${target} ${src_files})
+
+set_target_properties(
+    ${target}
+    PROPERTIES
+    RUNTIME_OUTPUT_NAME ${target}
+    RUNTIME_OUTPUT_DIRECTORY ${bin_dir}
+    RUNTIME_OUTPUT_DIRECTORY_DEBUG ${bin_dir}/debug
+    RUNTIME_OUTPUT_DIRECTORY_RELEASE ${bin_dir}/release
+)
+
+include(FetchContent)
+
+# GLFW
+set(GLFW_INSTALL OFF CACHE INTERNAL Generate installation target)
+set(GLFW_BUILD_DOCS OFF CACHE INTERNAL Build the GLFW documentation)
+set(GLFW_BUILD_TESTS OFF CACHE INTERNAL Build the GLFW test programs)
+set(GLFW_BUILD_EXAMPLES OFF CACHE INTERNAL Build the GLFW example programs)
+FetchContent_Declare(
+    glfw
+    GIT_REPOSITORY https://github.com/glfw/glfw
+    GIT_TAG 3.4
+)
+FetchContent_MakeAvailable(glfw)
+target_link_libraries(${target} glfw)
+

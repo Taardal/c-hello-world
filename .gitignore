@@ -1,0 +1,9 @@
+# Build & Intermediates
+build/
+bin/
+
+# Jetbrains IDEs
+.idea/
+
+# macOS
+.DS_Store

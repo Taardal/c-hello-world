@@ -1,0 +1,21 @@
+# -----------------------------------------------------------------------------
+# Project configuration for dev tools, envs and tasks.
+#
+# Ref:
+# - https://mise.jdx.dev
+# -----------------------------------------------------------------------------
+
+[tasks.gen]
+description = "Generate project files"
+run = "cmake --preset Debug"
+
+[tasks.build]
+description = "Build binary"
+run = "cmake --build build/debug"
+
+[tasks.app]
+description = "Run binary"
+depends = "build"
+dir = "bin/debug"
+run = "./hello"
+
