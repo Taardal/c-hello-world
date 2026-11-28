@@ -3,6 +3,7 @@
 
 #include "numbers.h"
 
+#include <glad/gl.h>
 #include <GLFW/glfw3.h>
 
 typedef struct {
@@ -11,16 +12,28 @@ typedef struct {
     i32 height;
     void* user_data;
     void (*on_close)(void*);
-} WindowConfig;
+    GLFWwindow* glfw_window;
+} Window;
 
-void on_glfw_error(i32 error, const char* description);
+/**
+ * @brief Create a window.
+ *
+ * @param window The window to create.
+ */
+bool create_window(Window* window); 
 
-void on_window_close_change(GLFWwindow* window); 
+/**
+ * @brief Destroy a window.
+ *
+ * @param window The window to destroy.
+ */
+void destroy_window(Window* window);
 
-GLFWwindow* create_window(WindowConfig* config); 
-
-void destroy_window(GLFWwindow* window);
-
-void update_window(GLFWwindow* window); 
+/**
+ * @brief Update a window. 
+ *
+ * @param window The window to update.
+ */
+void update_window(Window* window); 
 
 #endif

@@ -8,7 +8,7 @@
 Language: Cpp
 BasedOnStyle: LLVM
 AccessModifierOffset: -4
-AlignAfterOpenBracket: false
+AlignAfterOpenBracket: BlockIndent # When a call doesn't fit on one line, 'BlockIndent' breaks right after (, indents the arguments one level, and puts ) on its own line.
 AlignConsecutiveAssignments: false
 AlignConsecutiveDeclarations: false
 AlignOperands: DontAlign
@@ -18,6 +18,8 @@ AllowShortFunctionsOnASingleLine: None
 AllowShortIfStatementsOnASingleLine: Never
 AlwaysBreakAfterDefinitionReturnType: None
 AlwaysBreakTemplateDeclarations: Yes
+BinPackArguments: false # If the arguments to a function don't fit on one line, you get one per line instead of several packed per line.
+BinPackParameters: false # If the parameters to a function declaration/definition don't fit on one line, you get one per line instead of several packed per line.
 BraceWrapping:
   AfterCaseLabel: false
   AfterClass: false
@@ -41,6 +43,7 @@ BreakConstructorInitializersBeforeComma: false
 ColumnLimit: 120
 ConstructorInitializerAllOnOneLineOrOnePerLine: false
 Cpp11BracedListStyle: "false"
+DerivePointerAlignment: false # Prevents clang-format from overriding this by guessing the alignment style from existing code in the file.
 IncludeCategories:
   - Regex: '^".*'
     Priority: 1
@@ -52,6 +55,7 @@ IncludeIsMainRegex: '([-_](test|unittest))?$'
 IndentCaseLabels: true
 IndentWidth: 4
 InsertNewlineAtEOF: true
+IndentPPDirectives: BeforeHash
 MacroBlockBegin: ''
 MacroBlockEnd: ''
 MaxEmptyLinesToKeep: 2

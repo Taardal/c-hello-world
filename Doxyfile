@@ -1,0 +1,15 @@
+EXTRACT_ALL = YES # include undocumented functions/structs in output
+EXTRACT_STATIC = YES # include static (file-local) functions
+EXCLUDE_PATTERNS = */build/* */third_party/*
+FILE_PATTERNS = *.c *.h *.md
+GENERATE_HTML = YES
+GENERATE_LATEX = NO
+INPUT = src include docs README.md
+MARKDOWN_SUPPORT = YES
+OPTIMIZE_OUTPUT_FOR_C = YES
+OUTPUT_DIRECTORY = build/docs
+PROJECT_BRIEF = "Learning the C language"
+PROJECT_NAME = c-hello-world
+PROJECT_NUMBER = v1.0.0
+RECURSIVE = YES
+USE_MDFILE_AS_MAINPAGE = README.md

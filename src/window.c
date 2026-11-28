@@ -1,43 +1,89 @@
 #include "window.h"
+#include "GLFW/glfw3.h"
+#include "opengl.h"
+#include <assert.h>
+#include <stdio.h>
+#include <string.h>
 
-void on_glfw_error(i32 error, const char* description) {
-    printf("GLFW Error -- %d: %s", error, description);
-}
+static void on_glfw_error(i32 error, const char* description);
+static void on_window_close(GLFWwindow* window);
 
-void on_window_close_change(GLFWwindow* window) {
-    auto config = (WindowConfig*) glfwGetWindowUserPointer(window);
-    config->on_close(config->user_data);
-}
+bool create_window(Window* window) { 
+    assert(window);
+    assert(window->width > 0);
+    assert(window->height > 0);
+    assert(strlen(window->name) > 0);
 
-GLFWwindow* create_window(WindowConfig* config) { 
-    glfwInit();
+    if (!glfwInit()) {
+        fprintf(stderr, "Could not initialize GLFW\n");
+        return false;
+    }
     printf("Initialized GLFW\n");
+
+    glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 4);
+    glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 1);
+    glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
+    glfwWindowHint(GLFW_OPENGL_FORWARD_COMPAT, GL_TRUE); // Required on macOS
 
     glfwSetErrorCallback(on_glfw_error);
 
     GLFWmonitor* fullscreen_monitor = nullptr;
     GLFWwindow* shared_window = nullptr;
-    GLFWwindow* window = glfwCreateWindow(config->width, config->height, config->name, fullscreen_monitor, shared_window);
-    if (!window) {
-        return nullptr;
+    GLFWwindow* glfw_window = glfwCreateWindow(
+            window->width, 
+            window->height, 
+            window->name, 
+            fullscreen_monitor, 
+            shared_window
+    );
+    if (!glfw_window) {
+        fprintf(stderr, "Could not create GLFW window\n");
+        return false;
     }
     printf("Created GLFW window\n");
+    window->glfw_window = glfw_window;
 
-    glfwSetWindowUserPointer(window, config);
-    glfwSetWindowCloseCallback(window, on_window_close_change);
+    glfwSetWindowUserPointer(glfw_window, window);
+    glfwSetWindowCloseCallback(glfw_window, on_window_close);
 
-    return window;
+    glfwMakeContextCurrent(glfw_window);
+
+    if (!gladLoadGL(glfwGetProcAddress)) {
+        fprintf(stderr, "Could not load GLAD\n");
+        return false;
+    }
+
+    gl_print_context();
+    return true;
 }
 
-void destroy_window(GLFWwindow* window) {
-    glfwDestroyWindow(window);
+void destroy_window(Window* window) {
+    if (!window || !window->glfw_window) {
+        return;
+    }
+
+    glfwDestroyWindow(window->glfw_window);
     printf("Destroyed GLFW window\n");
 
     glfwTerminate();
     printf("Terminated GLFW\n");
 }
 
-void update_window(GLFWwindow* window) {
+void update_window(Window* window) {
+    assert(window);
+    assert(window->glfw_window);
+
     glfwPollEvents();
-    glfwSwapBuffers(window);
+    glfwSwapBuffers(window->glfw_window);
 }
+
+static void on_glfw_error(i32 error, const char* description) {
+    printf("GLFW Error -- %d: %s", error, description);
+}
+
+static void on_window_close(GLFWwindow* glfw_window) {
+    auto window = (Window*) glfwGetWindowUserPointer(glfw_window);
+    assert(window);
+    window->on_close(window->user_data);
+}
+
