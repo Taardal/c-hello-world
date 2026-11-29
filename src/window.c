@@ -69,11 +69,20 @@ void destroy_window(Window* window) {
     printf("Terminated GLFW\n");
 }
 
-void update_window(Window* window) {
+void poll_window_events() {
+    glfwPollEvents();
+}
+
+void set_window_title(Window* window, const char* title) {
     assert(window);
     assert(window->glfw_window);
+    assert(title);
+    glfwSetWindowTitle(window->glfw_window, title);
+}
 
-    glfwPollEvents();
+void swap_window_buffers(Window* window) {
+    assert(window);
+    assert(window->glfw_window);
     glfwSwapBuffers(window->glfw_window);
 }
 

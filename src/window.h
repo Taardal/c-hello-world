@@ -18,22 +18,39 @@ typedef struct {
 /**
  * @brief Create a window.
  *
- * @param window The window to create.
+ * @param[out] window The window to create.
  */
 bool create_window(Window* window); 
 
 /**
  * @brief Destroy a window.
  *
- * @param window The window to destroy.
+ * @param[out] window The window to destroy.
  */
 void destroy_window(Window* window);
 
 /**
- * @brief Update a window. 
+ * @brief Process window events.
  *
- * @param window The window to update.
+ * Processes all pending window and input events, and returns immediately.
  */
-void update_window(Window* window); 
+void poll_window_events();
+
+/**
+ * @brief Set the window title.
+ *
+ * @param[out] window The window to set the title on.
+ * @param[in] title The title to set on the window.
+ */
+void set_window_title(Window* window, const char* title);
+
+/**
+ * @brief Swap the window buffers.
+ *
+ * Swaps the front and back rendering buffers to display a new frame on the screen.
+ *
+ * @param[out] window The window to set the title on.
+ */
+void swap_window_buffers(Window* window);
 
 #endif

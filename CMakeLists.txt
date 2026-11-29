@@ -16,6 +16,8 @@ set(
     ${src_dir}/file.h
     ${src_dir}/game.c
     ${src_dir}/game.h
+    ${src_dir}/metrics.c
+    ${src_dir}/metrics.h
     ${src_dir}/numbers.h
     ${src_dir}/opengl.c
     ${src_dir}/opengl.h
@@ -23,6 +25,8 @@ set(
     ${src_dir}/renderer.h
     ${src_dir}/shader.c
     ${src_dir}/shader.h
+    ${src_dir}/time.c
+    ${src_dir}/time.h
     ${src_dir}/window.c
     ${src_dir}/window.h
 )

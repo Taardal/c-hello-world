@@ -11,11 +11,11 @@
 
 int main(int argc, char* argv[]) {
     Game game = {};
-    game.name = "Hello C";
-    game.width = 1280;
-    game.height = 760;
-    game.vertex_shader_path = RES_DIR "/shader.vert";
-    game.fragment_shader_path = RES_DIR "/shader.frag";
+    game.window.name = "Hello C";
+    game.window.width = 1280;
+    game.window.height = 760;
+    game.renderer.vertex_shader_path = RES_DIR "/shader.vert";
+    game.renderer.fragment_shader_path = RES_DIR "/shader.frag";
 
     if (!run_game(&game)) {
         fprintf(stderr, "Could not run game\n");

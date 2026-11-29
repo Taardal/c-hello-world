@@ -17,21 +17,21 @@ typedef struct {
 /**
  * @brief Create a renderer.
  *
- * @param renderer The renderer to create.
+ * @param[out] renderer The renderer to create.
  */
 bool create_renderer(Renderer* renderer);
 
 /**
  * @brief Destroy a renderer.
  *
- * @param renderer The renderer to destroy.
+ * @param[out] renderer The renderer to destroy.
  */
 void destroy_renderer(Renderer* renderer);
 
 /**
  * @brief Render a single frame.
  *
- * @param renderer The renderer to use.
+ * @param[out] renderer The renderer to use.
  */
 void render_frame(Renderer* renderer);
 

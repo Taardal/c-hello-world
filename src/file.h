@@ -4,7 +4,7 @@
 /**
  * @brief Read the contents of a text file on the file system.
  *
- * @param path The path to the file.
+ * @param[in] path The path to the file.
  *
  * @return The contents of the file as a null-terminated string.
  */

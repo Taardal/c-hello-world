@@ -30,16 +30,16 @@ void gl_clear_errors();
 /**
  * @brief Log all pending OpenGL errors.
  *
- * @param tag A log tag to include in the error message.
- * @param file_name The file name where the error occurred.
- * @param line_number The line number in the file where the error occurred.
+ * @param[in] tag A log tag to include in the error message.
+ * @param[in] file_name The file name where the error occurred.
+ * @param[in] line_number The line number in the file where the error occurred.
  */
 void gl_log_errors(const char* tag, const char* file_name, int line_number);
 
 /**
  * @brief Get the name of an OpenGL error.
  *
- * @param error The OpenGL error.
+ * @param[in] error The OpenGL error.
  *
  * @return The name of the OpenGL error.
  */
