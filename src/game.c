@@ -1,6 +1,8 @@
 #include "game.h"
 #include "GLFW/glfw3.h"
+#include "input.h"
 #include "numbers.h"
+#include "renderer.h"
 #include "time.h"
 #include <assert.h>
 #include <stdio.h>
@@ -119,10 +121,12 @@ static bool run_game_loop(Game* game) {
         // RENDER
         //
 
+        clear_frame(&game->renderer);
         if (!render(game)) {
             fprintf(stderr, "Could not render game\n");
             return false;
         }
+        render_frame(&game->renderer);
         game->timeline.render_complete_time = time_now();
 
         swap_window_buffers(&game->window);
@@ -162,13 +166,57 @@ static bool run_game_loop(Game* game) {
     return true;
 }
 
+static Quad quad = {
+    .x = 0,
+    .y = 0,
+    .width = 16,
+    .height = 16,
+    .color = 0xFFFF00FF,
+};
+
 static bool update(Game* game, f64 timestep) {
     assert(game);
+
+    if (is_key_pressed(&game->window, GLFW_KEY_ESCAPE)) {
+        game->running = false;
+        return true;
+    }
+
+    i32 x_direction = 0;
+    i32 y_direction = 0;
+
+    if (is_key_pressed(&game->window, GLFW_KEY_UP)) {
+        y_direction = -1;
+    }
+    if (is_key_pressed(&game->window, GLFW_KEY_DOWN)) {
+        y_direction = 1;
+    }
+    if (is_key_pressed(&game->window, GLFW_KEY_LEFT)) {
+        x_direction = -1;
+    }
+    if (is_key_pressed(&game->window, GLFW_KEY_RIGHT)) {
+        x_direction = 1;
+    }
+
+    bool moved = x_direction != 0 || y_direction != 0;
+    if (moved) {
+        constexpr i32 movement_speed = 50;
+        f64 distance = movement_speed * timestep;
+        if (distance <= 1.0) {
+            distance = 1.0;
+        }
+        quad.x += distance * x_direction;
+        quad.y += distance * y_direction;
+        printf("%dx, %dy\n", quad.x, quad.y);
+    }
+
     return true;
 }
 
 static bool render(Game* game) {
     assert(game);
-    render_frame(&game->renderer);
+
+    render_quad(&game->renderer, &quad);
+
     return true;
 }

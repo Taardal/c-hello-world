@@ -16,6 +16,8 @@ set(
     ${src_dir}/file.h
     ${src_dir}/game.c
     ${src_dir}/game.h
+    ${src_dir}/input.c
+    ${src_dir}/input.h
     ${src_dir}/metrics.c
     ${src_dir}/metrics.h
     ${src_dir}/numbers.h

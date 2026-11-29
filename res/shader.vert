@@ -1,13 +1,13 @@
 #version 410 core
 
 layout(location = 0) in vec4 position;
-layout(location = 1) in vec4 color;
+layout(location = 2) in vec2 texture_coordinate;
 
 out Vertex {
-    vec4 color;
+    vec2 texture_coordinate;
 } vertex;
 
 void main() {
-    vertex.color = color;
+    vertex.texture_coordinate = texture_coordinate;
     gl_Position = position;
 }
