@@ -1,4 +1,5 @@
 #include "metrics.h"
+#include "time.h"
 
 void set_metrics_timeline(GameLoopMetrics* metrics, GameLoopTimeline* timeline) {
     metrics->cycle_duration_ns = time_ns(&timeline->cycle_end_time) - time_ns(&timeline->cycle_begin_time);

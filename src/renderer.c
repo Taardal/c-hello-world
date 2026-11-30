@@ -3,7 +3,8 @@
 #include "numbers.h"
 #include "shader.h"
 
-#include <OpenGL/gl.h>
+#include <glad/gl.h>
+
 #include <assert.h>
 #include <stddef.h>
 #include <stdio.h>
@@ -42,16 +43,20 @@ static constexpr GLenum PIXEL_FORMAT = GL_BGRA;
 // instead of the highest, which turns the BGRA channel order into the 0xAARRGGBB layout.
 static constexpr GLenum PIXEL_DATA_TYPE = GL_UNSIGNED_INT_8_8_8_8_REV;
 
-bool create_renderer(Renderer* renderer) {
+bool create_renderer(Renderer* renderer, RendererConfig* config) {
     assert(renderer);
+
+    assert(config);
+    assert(config->vertex_shader_path);
+    assert(config->fragment_shader_path);
+    assert(strlen(config->vertex_shader_path) > 0);
+    assert(strlen(config->fragment_shader_path) > 0);
 
     // -------------------------------------
     // Shaders
     // -------------------------------------
 
-    assert(renderer->vertex_shader_path);
-    assert(strlen(renderer->vertex_shader_path) > 0);
-    const char* vertex_shader_source = read_text_file(renderer->vertex_shader_path);
+    const char* vertex_shader_source = read_text_file(config->vertex_shader_path);
     if (!vertex_shader_source || strlen(vertex_shader_source) <= 0) {
         fprintf(stderr, "Could not read vertex shader source\n");
         return false;
@@ -66,9 +71,7 @@ bool create_renderer(Renderer* renderer) {
     }
     renderer->vertex_shader_id = vertex_shader_id;
 
-    assert(renderer->fragment_shader_path);
-    assert(strlen(renderer->fragment_shader_path) > 0);
-    const char* fragment_shader_source = read_text_file(renderer->fragment_shader_path);
+    const char* fragment_shader_source = read_text_file(config->fragment_shader_path);
 
     if (!fragment_shader_source || strlen(fragment_shader_source) <= 0) {
         fprintf(stderr, "Could not read fragment shader source\n");
@@ -182,7 +185,7 @@ bool create_renderer(Renderer* renderer) {
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
 
     constexpr GLint texture_border = 0; // Must be 0 (legacy parameter).
-    const GLvoid* texture_data = nullptr; // Just allocate storage. Pixels will be uploaded later.
+    const GLvoid* texture_data = renderer->pixels;
     glTexImage2D(GL_TEXTURE_2D, TEXTURE_LEVEL_OF_DETAIL, TEXTURE_INTERNAL_FORMAT, TEXTURE_WIDTH, TEXTURE_HEIGHT, texture_border, PIXEL_FORMAT, PIXEL_DATA_TYPE, texture_data);
 
     GLint texture_coordinate_uniform_location = glGetUniformLocation(shader_program_id, "texture_coordinate");
@@ -194,6 +197,7 @@ bool create_renderer(Renderer* renderer) {
     // -------------------------------------
 
     glClearColor(0.0f, 0.0f, 0.0f, 1);
+
     return true;
 }
 

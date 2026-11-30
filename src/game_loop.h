@@ -3,16 +3,36 @@
 
 #include "metrics.h"
 #include "numbers.h"
+#include "time.h"
 
 typedef struct {
     bool running;
+    void* user_data;
+    bool (*on_events)(void* user_data);
+    bool (*on_update)(void* user_data, f64 timestep);
+    bool (*on_render)(void* user_data);
     GameLoopMetrics metrics;
     GameLoopTimeline timeline;
-    void* user_data;
-    bool (*on_events)(void*);
-    bool (*on_update)(void*, f64 timestep);
-    bool (*on_render)(void*);
+    i64 game_clock_lag_ns;
+    Time last_cycle_start_time;
 } GameLoop;
+
+typedef struct {
+    void* user_data;
+    bool (*on_events)(void* user_data);
+    bool (*on_update)(void* user_data, f64 timestep);
+    bool (*on_render)(void* user_data);
+} GameLoopConfig;
+
+/**
+ * @brief Create a game loop.
+ *
+ * @param[out] game The game loop to create.
+ * @param[in] config The config for creating the game loop.
+ *
+ * @return True if the game loop was created successfully.
+ */
+bool create_game_loop(GameLoop* game_loop, GameLoopConfig* config);
 
 /**
  * @brief Run a game loop.

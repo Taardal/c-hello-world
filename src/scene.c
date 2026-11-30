@@ -1,13 +1,25 @@
 #include "scene.h"
-#include "GLFW/glfw3.h"
-#include "input.h"
+#include "keyboard.h"
 #include "numbers.h"
 #include "renderer.h"
+#include "time.h"
+
+#include <GLFW/glfw3.h>
+
 #include <assert.h>
+#include <math.h>
 #include <stdio.h>
 
-bool create_scene(Scene* scene) {
+bool create_scene(Scene* scene, SceneConfig* config) {
     assert(scene);
+
+    assert(config);
+    assert(config->window);
+    assert(config->renderer);
+
+    scene->window = config->window;
+    scene->renderer = config->renderer;
+    scene->keyboard = config->keyboard;
 
     scene->player.x = 0;
     scene->player.y = 0;
@@ -21,32 +33,29 @@ bool create_scene(Scene* scene) {
 bool update_scene(Scene* scene, f64 timestep) {
     assert(scene);
 
-    i32 x_direction = 0;
-    i32 y_direction = 0;
+    i32 direction_x = scene->player.direction_x;
+    i32 direction_y = scene->player.direction_y;
 
-    if (is_key_pressed(scene->window, GLFW_KEY_UP)) {
-        y_direction = -1;
+    if (is_key_pressed(scene->keyboard, GLFW_KEY_UP)) {
+        direction_y = -1;
     }
-    if (is_key_pressed(scene->window, GLFW_KEY_DOWN)) {
-        y_direction = 1;
+    if (is_key_pressed(scene->keyboard, GLFW_KEY_DOWN)) {
+        direction_y = 1;
     }
-    if (is_key_pressed(scene->window, GLFW_KEY_LEFT)) {
-        x_direction = -1;
+    if (is_key_pressed(scene->keyboard, GLFW_KEY_LEFT)) {
+        direction_x = -1;
     }
-    if (is_key_pressed(scene->window, GLFW_KEY_RIGHT)) {
-        x_direction = 1;
+    if (is_key_pressed(scene->keyboard, GLFW_KEY_RIGHT)) {
+        direction_x = 1;
     }
 
-    bool moved = x_direction != 0 || y_direction != 0;
+    constexpr i32 movement_speed = 60;
+    bool moved = direction_x != 0 || direction_y != 0;
     if (moved) {
-        constexpr i32 movement_speed = 10;
-        f64 distance = movement_speed * timestep;
-        if (distance <= 1.0) {
-            distance = 1.0;
-        }
-        scene->player.x += distance * x_direction;
-        scene->player.y += distance * y_direction;
-        printf("%dx, %dy\n", scene->player.x, scene->player.y);
+        f64 distance = movement_speed * (f32) timestep;
+        scene->player.x += distance * direction_x;
+        scene->player.y += distance * direction_y;
+        printf("%fx, %fy\n", scene->player.x, scene->player.y);
     }
 
     return true;
@@ -56,8 +65,8 @@ bool render_scene(Scene* scene) {
     assert(scene);
 
     Quad quad = {};
-    quad.x = scene->player.x;
-    quad.y = scene->player.y;
+    quad.x = (i32) floorf(scene->player.x);
+    quad.y = (i32) floorf(scene->player.y);
     quad.width = scene->player.width;
     quad.height = scene->player.height;
     quad.color = scene->player.color;

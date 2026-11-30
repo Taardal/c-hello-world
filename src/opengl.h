@@ -2,6 +2,7 @@
 #define OPENGL_H
 
 #include <glad/gl.h>
+
 #include <stdio.h>
 
 #ifndef NDEBUG

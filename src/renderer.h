@@ -8,9 +8,7 @@ static constexpr GLuint TEXTURE_HEIGHT = 240;
 
 typedef struct {
     GLuint vertex_shader_id;
-    const char* vertex_shader_path;
     GLuint fragment_shader_id;
-    const char* fragment_shader_path;
     GLuint shader_program_id;
     GLuint vertex_array_id;
     GLuint vertex_buffer_id;
@@ -19,12 +17,20 @@ typedef struct {
     GLuint pixels[TEXTURE_WIDTH * TEXTURE_HEIGHT];
 } Renderer;
 
+typedef struct {
+    const char* vertex_shader_path;
+    const char* fragment_shader_path;
+} RendererConfig;
+
 /**
  * @brief Create a renderer.
  *
  * @param[out] renderer The renderer to create.
+ * @param[in] config The config for creating the renderer.
+ *
+ * @return True if the renderer was created successfully.
  */
-bool create_renderer(Renderer* renderer);
+bool create_renderer(Renderer* renderer, RendererConfig* config);
 
 /**
  * @brief Destroy a renderer.

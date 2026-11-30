@@ -52,7 +52,7 @@ const char* read_text_file(const char* path) {
     if (file_bytes != (size_t) file_size) {
         free(buffer);
         fprintf(stderr, "Could not read contents of file on path [%s]\n", path);
-        return NULL;
+        return nullptr;
     }
 
     // Manually add the '\0' terminator at the end of the string.

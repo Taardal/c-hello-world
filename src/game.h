@@ -2,25 +2,38 @@
 #define GAME_H
 
 #include "game_loop.h"
+#include "keyboard.h"
+#include "numbers.h"
 #include "renderer.h"
-#include "window.h"
 #include "scene.h"
+#include "window.h"
 
 typedef struct {
     GameLoop game_loop;
+    Keyboard keyboard;
     Renderer renderer;
-    Window window;
     Scene scene;
+    Window window;
 } Game;
+
+typedef struct {
+    const char* name;
+    i32 window_width;
+    i32 window_height;
+    bool window_vsync;
+    const char* vertex_shader_path;
+    const char* fragment_shader_path;
+} GameConfig;
 
 /**
  * @brief Create a game.
  *
  * @param[out] game The game to create.
+ * @param[in] config The config for creating the game.
  *
  * @return True if the game was created successfully.
  */
-bool create_game(Game* game); 
+bool create_game(Game* game, GameConfig* config); 
 
 /**
  * @brief Destroy a game.

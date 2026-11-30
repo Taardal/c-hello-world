@@ -18,8 +18,8 @@ set(
     ${src_dir}/game.h
     ${src_dir}/game_loop.c
     ${src_dir}/game_loop.h
-    ${src_dir}/input.c
-    ${src_dir}/input.h
+    ${src_dir}/keyboard.c
+    ${src_dir}/keyboard.h
     ${src_dir}/metrics.c
     ${src_dir}/metrics.h
     ${src_dir}/numbers.h

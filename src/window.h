@@ -7,20 +7,39 @@
 #include <GLFW/glfw3.h>
 
 typedef struct {
-    const char* name;
-    i32 width;
-    i32 height;
+    i32 key;
+    i32 scan_code;
+    i32 action;
+    i32 mods;
+} KeyEvent;
+
+typedef struct {
+    const char* title;
     void* user_data;
-    void (*on_close)(void*);
+    void (*on_close)(void* user_data);
+    void (*on_key_change)(void* user_data, KeyEvent* event);
     GLFWwindow* glfw_window;
 } Window;
+
+typedef struct {
+    const char* title;
+    i32 width;
+    i32 height;
+    bool vsync;
+    void* user_data;
+    void (*on_close)(void* user_data);
+    void (*on_key_change)(void* user_data, KeyEvent* event);
+} WindowConfig;
 
 /**
  * @brief Create a window.
  *
  * @param[out] window The window to create.
+ * @param[in] config The config for creating the window.
+ *
+ * @return True if the window was created successfully.
  */
-bool create_window(Window* window); 
+bool create_window(Window* window, WindowConfig* config); 
 
 /**
  * @brief Destroy a window.
