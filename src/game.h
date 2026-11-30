@@ -1,16 +1,16 @@
 #ifndef GAME_H
 #define GAME_H
 
-#include "metrics.h"
+#include "game_loop.h"
 #include "renderer.h"
 #include "window.h"
+#include "scene.h"
 
 typedef struct {
-    bool running;
-    GameLoopMetrics metrics;
-    GameLoopTimeline timeline;
+    GameLoop game_loop;
     Renderer renderer;
     Window window;
+    Scene scene;
 } Game;
 
 /**

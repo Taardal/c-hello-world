@@ -24,6 +24,23 @@ static constexpr Vertex VERTICES[] = {
 
 static constexpr GLuint INDICES[] = { 0, 1, 2, 2, 3, 0 };
 
+// The level of detail (i.e. mipmaps) of the texture.
+static constexpr GLint TEXTURE_LEVEL_OF_DETAIL = 0; // 0 = The base image (i.e. no mipmaps used).
+
+// How the GPU stores each pixel in the texture.
+static constexpr GLint TEXTURE_INTERNAL_FORMAT = GL_RGBA8; // Four channels (RGBA), 8 bits each.
+
+// The channel order of each pixel in the pixel array.
+// Pixels are stored in the pixel array as ARGB (0xAARRGGBB).
+// OpenGL reads channels from the lowest bits up, so the format reads in reverse: BGRA.
+static constexpr GLenum PIXEL_FORMAT = GL_BGRA;
+
+// The data type of each pixel in the pixel array, and how OpenGL should extract each channel 
+// from each pixel when it uploads the array to the texture.
+// - [UNSIGNED_INT_8_8_8_8] Each pixel is an unsigned 32-bit integer with four 8-bit channels.
+// - [REV] The first channel in the format (the 'B' of BGRA) is taken from the lowest bits 
+// instead of the highest, which turns the BGRA channel order into the 0xAARRGGBB layout.
+static constexpr GLenum PIXEL_DATA_TYPE = GL_UNSIGNED_INT_8_8_8_8_REV;
 
 bool create_renderer(Renderer* renderer) {
     assert(renderer);
@@ -35,7 +52,6 @@ bool create_renderer(Renderer* renderer) {
     assert(renderer->vertex_shader_path);
     assert(strlen(renderer->vertex_shader_path) > 0);
     const char* vertex_shader_source = read_text_file(renderer->vertex_shader_path);
-
     if (!vertex_shader_source || strlen(vertex_shader_source) <= 0) {
         fprintf(stderr, "Could not read vertex shader source\n");
         return false;
@@ -83,12 +99,20 @@ bool create_renderer(Renderer* renderer) {
 
     GLuint vertex_array_id = 0;
     glGenVertexArrays(1, &vertex_array_id);
+    if (!vertex_array_id) {
+        fprintf(stderr, "Could not create vertex array\n");
+        return false;
+    }
     renderer->vertex_array_id = vertex_array_id;
 
     glBindVertexArray(vertex_array_id);
 
     GLuint vertex_buffer_id = 0;
     glGenBuffers(1, &vertex_buffer_id);
+    if (!vertex_buffer_id) {
+        fprintf(stderr, "Could not create vertex buffer\n");
+        return false;
+    }
     renderer->vertex_buffer_id = vertex_buffer_id;
 
     glBindBuffer(GL_ARRAY_BUFFER, vertex_buffer_id);
@@ -96,29 +120,47 @@ bool create_renderer(Renderer* renderer) {
 
     GLuint index_buffer_id = 0;
     glGenBuffers(1, &index_buffer_id);
+    if (!index_buffer_id) {
+        fprintf(stderr, "Could not create index buffer\n");
+        return false;
+    }
     renderer->index_buffer_id = index_buffer_id;
 
     glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, index_buffer_id);
     glBufferData(GL_ELEMENT_ARRAY_BUFFER, sizeof(INDICES), INDICES, GL_STATIC_DRAW);
 
+    // -------------------------------------
+    // Vertex layout & attributes
+    // -------------------------------------
+
+    // The byte offset between consecutive vertex attributes.
+    GLsizei vertex_stride = sizeof(Vertex); 
+
+    // Whether fixed-point integer data should be normalized, to [0, 1] for unsigned or [-1, 1] for signed, 
+    // when converted to a float
+    GLboolean vertex_normalized = GL_FALSE;
+
+    // Position vertex attribute: `in vec4 position` @ vertex shader
     GLint position_location = glGetAttribLocation(renderer->shader_program_id, "position");
     GLint position_length = sizeof(VERTICES[0].position) / sizeof(VERTICES[0].position[0]);
     GLenum position_type = GL_FLOAT;
     u64 position_offset = offsetof(Vertex, position);
 
+    // Define how to read the position vertex attribute from the vertex buffer, 
+    // and enable it so the vertex shader can read it.
+    glVertexAttribPointer(position_location, position_length, position_type, vertex_normalized, vertex_stride, (const GLvoid*) position_offset);
+    glEnableVertexAttribArray(position_location);
+
+    // Texture coordinate vertex attribute: `in vec2 texture_coordinate` @ vertex shader
     GLint texture_coordinate_location = glGetAttribLocation(renderer->shader_program_id, "texture_coordinate");
     GLint texture_coordinate_length = sizeof(VERTICES[0].texture_coordinate) / sizeof(VERTICES[0].texture_coordinate[0]);
     GLenum texture_coordinate_type = GL_FLOAT;
     u64 texture_coordinate_offset = offsetof(Vertex, texture_coordinate);
-
-    GLboolean normalized = GL_FALSE;
-    GLsizei stride = sizeof(Vertex);
-
-    glEnableVertexAttribArray(position_location);
-    glVertexAttribPointer(position_location, position_length, position_type, normalized, stride, (const GLvoid*) position_offset);
-
+    
+    // Define how to read the texture coordinate vertex attribute from the vertex buffer, 
+    // and enable it so the vertex shader can read it.
+    glVertexAttribPointer(texture_coordinate_location, texture_coordinate_length, texture_coordinate_type, vertex_normalized, vertex_stride, (const GLvoid*) texture_coordinate_offset);
     glEnableVertexAttribArray(texture_coordinate_location);
-    glVertexAttribPointer(texture_coordinate_location, texture_coordinate_length, texture_coordinate_type, normalized, stride, (const GLvoid*) texture_coordinate_offset);
 
     // -------------------------------------
     // Texture
@@ -126,6 +168,10 @@ bool create_renderer(Renderer* renderer) {
 
     GLuint texture_id = 0;
     glGenTextures(1, &texture_id);
+    if (!texture_id) {
+        fprintf(stderr, "Could not create texture\n");
+        return false;
+    }
     renderer->texture_id = texture_id;
 
     glBindTexture(GL_TEXTURE_2D, texture_id);
@@ -135,18 +181,12 @@ bool create_renderer(Renderer* renderer) {
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
 
-    GLint level = 0;
-    GLint internal_format = GL_RGBA8;
-    GLsizei width = 320;
-    GLsizei height = 240;
-    GLint border = 0;
-    GLenum format = GL_BGRA;
-    GLenum type = GL_UNSIGNED_INT_8_8_8_8_REV;
-    const GLvoid* data = nullptr;
-    glTexImage2D(GL_TEXTURE_2D, level, internal_format, width, height, border, format, type, data);
+    constexpr GLint texture_border = 0; // Must be 0 (legacy parameter).
+    const GLvoid* texture_data = nullptr; // Just allocate storage. Pixels will be uploaded later.
+    glTexImage2D(GL_TEXTURE_2D, TEXTURE_LEVEL_OF_DETAIL, TEXTURE_INTERNAL_FORMAT, TEXTURE_WIDTH, TEXTURE_HEIGHT, texture_border, PIXEL_FORMAT, PIXEL_DATA_TYPE, texture_data);
 
     GLint texture_coordinate_uniform_location = glGetUniformLocation(shader_program_id, "texture_coordinate");
-    GLint texture_slot = 0;
+    constexpr GLint texture_slot = 0;
     glUniform1i(texture_coordinate_uniform_location, texture_slot);
 
     // -------------------------------------
@@ -193,40 +233,37 @@ void clear_frame(Renderer* renderer) {
 void render_frame(Renderer* renderer) {
     assert(renderer);
 
-    glBindTexture(GL_TEXTURE_2D, renderer->texture_id);
+    // Upload pixels to the texture.
+    constexpr GLint texture_x_offset = 0;
+    constexpr GLint texture_y_offset = 0;
+    const GLvoid* texture_data = renderer->pixels;
+    glTexSubImage2D(GL_TEXTURE_2D, TEXTURE_LEVEL_OF_DETAIL, texture_x_offset, texture_y_offset, TEXTURE_WIDTH, TEXTURE_HEIGHT, PIXEL_FORMAT, PIXEL_DATA_TYPE, texture_data);
 
-    constexpr GLint level = 0;
-    constexpr GLint internal_format = GL_RGBA8;
-    constexpr GLint border = 0;
-    constexpr GLenum format = GL_BGRA;
-    constexpr GLenum type = GL_UNSIGNED_INT_8_8_8_8_REV;
-    const GLvoid* data = renderer->pixels;
-    glTexImage2D(GL_TEXTURE_2D, level, internal_format, WIDTH, HEIGHT, border, format, type, data);
-
+    // Draw the pixels to the screen.
     constexpr i32 index_count = sizeof(INDICES) / sizeof(INDICES[0]);
     constexpr GLenum index_type = GL_UNSIGNED_INT;
     constexpr GLvoid* index_offsets = nullptr;
     glDrawElements(GL_TRIANGLES, index_count, index_type, index_offsets);
 }
 
-void render_quad(Renderer* renderer, Quad* quad) {
+void submit_quad(Renderer* renderer, Quad* quad) {
     assert(renderer);
 
     for (i32 y = quad->y; y < quad->y + quad->height; ++y) {
         if (y < 0) {
             continue;
         }
-        if (y >= HEIGHT) {
+        if (y >= TEXTURE_HEIGHT) {
             break;
         }
         for (i32 x = quad->x; x < quad->x + quad->width; ++x) {
             if (x < 0) {
                 continue;
             }
-            if (x >= WIDTH) {
+            if (x >= TEXTURE_WIDTH) {
                 break;
             }
-            renderer->pixels[x + y * WIDTH] = quad->color;
+            renderer->pixels[x + y * TEXTURE_WIDTH] = quad->color;
         }
     }
 }

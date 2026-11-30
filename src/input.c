@@ -3,6 +3,7 @@
 #include "window.h"
 #include <GLFW/glfw3.h>
 #include <assert.h>
+#include <stdio.h>
 
 bool is_key_pressed(Window* window, i32 key) {
     assert(window);

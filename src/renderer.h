@@ -3,8 +3,8 @@
 
 #include "shader.h"
 
-static constexpr GLuint WIDTH = 320;
-static constexpr GLuint HEIGHT = 240;
+static constexpr GLuint TEXTURE_WIDTH = 320;
+static constexpr GLuint TEXTURE_HEIGHT = 240;
 
 typedef struct {
     GLuint vertex_shader_id;
@@ -16,7 +16,7 @@ typedef struct {
     GLuint vertex_buffer_id;
     GLuint index_buffer_id;
     GLuint texture_id;
-    GLuint pixels[WIDTH * HEIGHT];
+    GLuint pixels[TEXTURE_WIDTH * TEXTURE_HEIGHT];
 } Renderer;
 
 /**
@@ -33,15 +33,23 @@ bool create_renderer(Renderer* renderer);
  */
 void destroy_renderer(Renderer* renderer);
 
+/**
+ * @brief Clear the current frame.
+ *
+ * @param[out] renderer The renderer to use.
+ */
 void clear_frame(Renderer* renderer);
 
 /**
- * @brief Render a single frame.
+ * @brief Render the current frame.
  *
  * @param[out] renderer The renderer to use.
  */
 void render_frame(Renderer* renderer);
 
+/**
+ * @brief A quad to be rendered in the current frame.
+ */
 typedef struct {
     GLint x;
     GLint y;
@@ -51,12 +59,12 @@ typedef struct {
 } Quad;
 
 /**
- * @brief Render a quad to the frame.
+ * @brief Submit a quad to be rendered in the current frame.
  *
  * @param[out] renderer The renderer to use.
  * @param[in] quad The quad to render.
  */
-void render_quad(Renderer* renderer, Quad* quad);
+void submit_quad(Renderer* renderer, Quad* quad);
 
 #endif
 
