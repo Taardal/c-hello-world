@@ -1,7 +1,9 @@
 #include "game_loop.h"
 #include "metrics.h"
 #include "numbers.h"
+#include "renderer.h"
 #include "time.h"
+#include "window.h"
 
 #include <assert.h>
 #include <stdio.h>
@@ -18,13 +20,12 @@ bool create_game_loop(GameLoop* game_loop, GameLoopConfig* config) {
     assert(game_loop);
 
     assert(config);
-    assert(config->user_data);
-    assert(config->on_events);
-    assert(config->on_update);
-    assert(config->on_render);
+    assert(config->window);
+    assert(config->renderer);
 
+    game_loop->window = config->window;
+    game_loop->renderer = config->renderer;
     game_loop->user_data = config->user_data;
-    game_loop->on_events = config->on_events;
     game_loop->on_update = config->on_update;
     game_loop->on_render = config->on_render;
 
@@ -63,9 +64,6 @@ void stop_game_loop(GameLoop* game_loop) {
 
 static bool tick_game_loop(GameLoop* game_loop) {
     assert(game_loop);
-    assert(game_loop->on_events);
-    assert(game_loop->on_update);
-    assert(game_loop->on_render);
 
     //
     // BEGIN CYCLE
@@ -89,10 +87,7 @@ static bool tick_game_loop(GameLoop* game_loop) {
     // PROCESS EVENTS
     //
 
-    if (!game_loop->on_events(game_loop->user_data)) {
-        fprintf(stderr, "Could not process game loop events\n");
-        return false;
-    }
+    poll_window_events();
     game_loop->timeline.events_complete_time = time_now();
 
     //
@@ -106,9 +101,11 @@ static bool tick_game_loop(GameLoop* game_loop) {
     // Whenever the game clock lags behind the app clock by one-or-more timesteps, tick the game
     // clock forwards until it's caught up.
     while (game_loop->game_clock_lag_ns >= TIMESTEP_NS) {
-        if (!game_loop->on_update(game_loop->user_data, TIMESTEP_SEC)) {
-            fprintf(stderr, "Could not update game loop\n");
-            return false;
+        if (game_loop->on_update) {
+            if (!game_loop->on_update(game_loop->user_data, TIMESTEP_SEC)) {
+                fprintf(stderr, "Could not update game loop\n");
+                return false;
+            }
         }
         game_loop->game_clock_lag_ns -= TIMESTEP_NS;
         update_count++;
@@ -121,10 +118,15 @@ static bool tick_game_loop(GameLoop* game_loop) {
     // RENDER
     //
 
-    if (!game_loop->on_render(game_loop->user_data)) {
-        fprintf(stderr, "Could not render game loop\n");
-        return false;
+    clear_frame(game_loop->renderer);
+    if (game_loop->on_render) {
+        if (!game_loop->on_render(game_loop->user_data)) {
+            fprintf(stderr, "Could not render game loop\n");
+            return false;
+        }
     }
+    render_frame(game_loop->renderer);
+    swap_window_buffers(game_loop->window);
     game_loop->timeline.render_complete_time = time_now();
 
     //

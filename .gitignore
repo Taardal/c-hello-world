@@ -2,6 +2,9 @@
 build/
 bin/
 
+# Clangd
+compile_commands.json
+
 # Jetbrains IDEs
 .idea/
 

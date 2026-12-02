@@ -5,7 +5,7 @@
 # - https://clang.llvm.org/docs/ClangFormatStyleOptions.html
 # -----------------------------------------------------------------------------
 ---
-Language: Cpp
+Language: C
 BasedOnStyle: LLVM
 AccessModifierOffset: -4
 AlignAfterOpenBracket: BlockIndent # When a call doesn't fit on one line, 'BlockIndent' breaks right after (, indents the arguments one level, and puts ) on its own line.
@@ -53,6 +53,7 @@ IncludeCategories:
     Priority: 3
 IncludeIsMainRegex: '([-_](test|unittest))?$'
 IndentCaseLabels: true
+IndentCaseBlocks: false
 IndentWidth: 4
 InsertNewlineAtEOF: true
 IndentPPDirectives: BeforeHash

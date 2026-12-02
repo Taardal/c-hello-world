@@ -1,6 +1,8 @@
 #include "window.h"
+#include "dispatcher.h"
 #include "numbers.h"
 #include "opengl.h"
+#include "window_events.h"
 
 #include <GLFW/glfw3.h>
 
@@ -9,7 +11,7 @@
 #include <string.h>
 
 static void on_error(i32 error, const char* description);
-static void on_window_close(GLFWwindow* glfw_window);
+static void on_close(GLFWwindow* glfw_window);
 static void on_key_change(GLFWwindow* glfw_window, i32 key, i32 scan_code, i32 action, i32 mods);
 
 bool create_window(Window* window, WindowConfig* config) { 
@@ -21,9 +23,7 @@ bool create_window(Window* window, WindowConfig* config) {
     assert(strlen(config->title) > 0);
 
     window->title = config->title;
-    window->user_data = config->user_data;
-    window->on_close = config->on_close;
-    window->on_key_change = config->on_key_change;
+    window->dispatcher = config->dispatcher;
 
     if (!glfwInit()) {
         fprintf(stderr, "Could not initialize GLFW\n");
@@ -49,12 +49,9 @@ bool create_window(Window* window, WindowConfig* config) {
     printf("Created GLFW window\n");
 
     glfwSetWindowUserPointer(glfw_window, window);
-    if (config->on_close) {
-        glfwSetWindowCloseCallback(glfw_window, on_window_close);
-    }
-    if (config->on_key_change) {
-        glfwSetKeyCallback(glfw_window, on_key_change);
-    }
+
+    glfwSetWindowCloseCallback(glfw_window, on_close);
+    glfwSetKeyCallback(glfw_window, on_key_change);
 
     glfwMakeContextCurrent(glfw_window);
     glfwSwapInterval(config->vsync);
@@ -103,26 +100,36 @@ static void on_error(i32 error, const char* description) {
     printf("[GLFW Error] %d: %s\n", error, description);
 }
 
-static void on_window_close(GLFWwindow* glfw_window) {
+static void on_close(GLFWwindow* glfw_window) {
     auto window = (Window*) glfwGetWindowUserPointer(glfw_window);
+    if (!window) {
+        return;
+    }
 
-    assert(window);
-    assert(window->on_close);
+    Dispatcher* dispatcher = window->dispatcher;
+    if (!dispatcher) {
+        return;
+    }
 
-    window->on_close(window->user_data);
+    send_dispatch(dispatcher, WINDOW_EVENT_GROUP, WINDOW_EVENT_TYPE_CLOSE, nullptr);
 }
 
 static void on_key_change(GLFWwindow* glfw_window, i32 key, i32 scan_code, i32 action, i32 mods) {
     auto window = (Window*) glfwGetWindowUserPointer(glfw_window);
+    if (!window) {
+        return;
+    }
 
-    assert(window);
-    assert(window->on_key_change);
+    Dispatcher* dispatcher = window->dispatcher;
+    if (!dispatcher) {
+        return;
+    }
 
-    KeyEvent event = {};
+    WindowKeyEvent event = {};
     event.key = key;
     event.scan_code = scan_code;
     event.action = action;
     event.mods = mods;
 
-    window->on_key_change(window->user_data, &event);
+    send_dispatch(dispatcher, WINDOW_EVENT_GROUP, WINDOW_EVENT_TYPE_KEY, &event);
 }

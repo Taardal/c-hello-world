@@ -1,35 +1,43 @@
 #include "game.h"
+#include "dispatcher.h"
 #include "game_loop.h"
 #include "keyboard.h"
 #include "numbers.h"
 #include "renderer.h"
-#include "time.h"
-#include "window.h"
 #include "scene.h"
+#include "window.h"
+#include "window_events.h"
 
 #include <GLFW/glfw3.h>
 
 #include <assert.h>
 #include <stdio.h>
 
-static bool on_events(void* user_data);
 static bool on_update(void* user_data, f64 timestep);
 static bool on_render(void* user_data);
-static void on_close(void* user_data);
-static void on_key_event(void* user_data, KeyEvent* event);
+static void on_event(void* user_data, u32 group, u32 type, void* event);
 
 bool create_game(Game* game, GameConfig* config) {
     assert(game);
     assert(config);
+
+    if (!create_dispatcher(&game->dispatcher)) {
+        fprintf(stderr, "Could not create dispatcher\n");
+        return false;
+    }
+
+    void* dispatch_user_data = game;
+    if (!subscribe_to_dispatches(&game->dispatcher, dispatch_user_data, &on_event)) {
+        fprintf(stderr, "Could not subscribe to dispatches\n");
+        return false;
+    }
 
     WindowConfig window_config = {};
     window_config.title = config->name;
     window_config.width = config->window_width;
     window_config.height = config->window_height;
     window_config.vsync = config->window_vsync;
-    window_config.user_data = game;
-    window_config.on_close = &on_close;
-    window_config.on_key_change = &on_key_event;
+    window_config.dispatcher = &game->dispatcher;
 
     if (!create_window(&game->window, &window_config)) {
         fprintf(stderr, "Could not create window\n");
@@ -45,6 +53,18 @@ bool create_game(Game* game, GameConfig* config) {
         return false;
     }
     
+    GameLoopConfig game_loop_config = {};
+    game_loop_config.window = &game->window;
+    game_loop_config.renderer = &game->renderer;
+    game_loop_config.user_data = game;
+    game_loop_config.on_update = &on_update;
+    game_loop_config.on_render = &on_render;
+
+    if (!create_game_loop(&game->game_loop, &game_loop_config)) {
+        fprintf(stderr, "Could not create game loop\n");
+        return false;
+    }
+
     KeyboardConfig keyboard_config = {};
     keyboard_config.window = &game->window;
 
@@ -60,17 +80,6 @@ bool create_game(Game* game, GameConfig* config) {
 
     if (!create_scene(&game->scene, &scene_config)) {
         fprintf(stderr, "Could not create scene\n");
-        return false;
-    }
-
-    GameLoopConfig game_loop_config = {};
-    game_loop_config.user_data = game;
-    game_loop_config.on_events = &on_events;
-    game_loop_config.on_update = &on_update;
-    game_loop_config.on_render = &on_render;
-
-    if (!create_game_loop(&game->game_loop, &game_loop_config)) {
-        fprintf(stderr, "Could not create game loop\n");
         return false;
     }
 
@@ -96,46 +105,20 @@ bool run_game(Game* game) {
     return true;
 }
 
-static bool on_events(void* user_data) {
-    poll_window_events();
-    return true;
-}
-
 static bool on_update(void* user_data, f64 timestep) {
     assert(user_data);
     Game* game = user_data;
-
-    if (is_key_pressed(&game->keyboard, GLFW_KEY_ESCAPE)) {
-        on_close(game);
-        return true;
-    }
 
     if (!update_scene(&game->scene, timestep)) {
         fprintf(stderr, "Could not update scene\n");
         return false;
     }
 
-    return true;
-}
-
-static bool on_render(void* user_data) {
-    assert(user_data);
-    Game* game = user_data;
-
-    clear_frame(&game->renderer);
-
-    if (!render_scene(&game->scene)) {
-        fprintf(stderr, "Could not render scene\n");
-        return false;
-    }
-
-    render_frame(&game->renderer);
-    swap_window_buffers(&game->window);
-
     static char window_title[64];
-    static i64 window_title_update_delta = 0; 
-    window_title_update_delta += game->game_loop.metrics.cycle_duration_ns;
-    if (window_title_update_delta >= NS_PER_SEC) {
+    static f64 window_title_update_delta = 0; 
+    constexpr f64 window_title_update_interval_sec = 1.0; 
+    window_title_update_delta += timestep;
+    if (window_title_update_delta >= window_title_update_interval_sec) {
         snprintf(
             window_title, 
             sizeof(window_title), 
@@ -145,21 +128,42 @@ static bool on_render(void* user_data) {
             game->game_loop.metrics.frames_per_second
         );
         glfwSetWindowTitle(game->window.glfw_window, window_title);
-        window_title_update_delta -= NS_PER_SEC;
+        window_title_update_delta -= window_title_update_interval_sec;
     }
 
     return true;
 }
 
-static void on_close(void* user_data) {
+static bool on_render(void* user_data) {
     assert(user_data);
     Game* game = user_data;
-    stop_game_loop(&game->game_loop);
+
+    if (!render_scene(&game->scene)) {
+        fprintf(stderr, "Could not render scene\n");
+        return false;
+    }
+
+    return true;
 }
 
-static void on_key_event(void* user_data, KeyEvent* event) {
+static void on_event(void* user_data, u32 group, u32 type, void* event) {
     assert(user_data);
-    assert(event);
+    assert(group);
+    assert(type);
+    // The `event` parameter may be nullptr because not all events have a payload.
+
     Game* game = user_data;
-    process_key_event(&game->keyboard, event);
+
+    if (group == WINDOW_EVENT_GROUP) {
+        if (type == WINDOW_EVENT_TYPE_CLOSE) {
+            stop_game_loop(&game->game_loop);
+        } else if (type == WINDOW_EVENT_TYPE_KEY) {
+            assert(event);
+            WindowKeyEvent* key_event = event;
+            bool key_pressed = key_event->action == GLFW_PRESS;
+            if (key_pressed && key_event->key == GLFW_KEY_ESCAPE) {
+                stop_game_loop(&game->game_loop);
+            }
+        }
+    }
 }

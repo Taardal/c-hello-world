@@ -12,6 +12,8 @@ set(src_dir ${PROJECT_SOURCE_DIR}/src)
 set(
     src_files
     ${src_dir}/main.c
+    ${src_dir}/dispatcher.c
+    ${src_dir}/dispatcher.h
     ${src_dir}/file.c
     ${src_dir}/file.h
     ${src_dir}/game.c
@@ -35,6 +37,7 @@ set(
     ${src_dir}/time.h
     ${src_dir}/window.c
     ${src_dir}/window.h
+    ${src_dir}/window_events.h
 )
 
 add_executable(${target} ${src_files})

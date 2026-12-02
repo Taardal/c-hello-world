@@ -1,6 +1,7 @@
 #ifndef GAME_H
 #define GAME_H
 
+#include "dispatcher.h"
 #include "game_loop.h"
 #include "keyboard.h"
 #include "numbers.h"
@@ -9,6 +10,7 @@
 #include "window.h"
 
 typedef struct {
+    Dispatcher dispatcher;
     GameLoop game_loop;
     Keyboard keyboard;
     Renderer renderer;

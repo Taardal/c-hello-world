@@ -3,9 +3,13 @@
 
 #include "metrics.h"
 #include "numbers.h"
+#include "renderer.h"
 #include "time.h"
+#include "window.h"
 
 typedef struct {
+    Window* window;
+    Renderer* renderer;
     bool running;
     void* user_data;
     bool (*on_events)(void* user_data);
@@ -18,6 +22,8 @@ typedef struct {
 } GameLoop;
 
 typedef struct {
+    Window* window;
+    Renderer* renderer;
     void* user_data;
     bool (*on_events)(void* user_data);
     bool (*on_update)(void* user_data, f64 timestep);

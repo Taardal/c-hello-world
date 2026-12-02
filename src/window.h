@@ -1,34 +1,24 @@
 #ifndef WINDOW_H
 #define WINDOW_H
 
+#include "dispatcher.h"
 #include "numbers.h"
 
 #include <glad/gl.h>
 #include <GLFW/glfw3.h>
 
 typedef struct {
-    i32 key;
-    i32 scan_code;
-    i32 action;
-    i32 mods;
-} KeyEvent;
-
-typedef struct {
+    Dispatcher* dispatcher;
     const char* title;
-    void* user_data;
-    void (*on_close)(void* user_data);
-    void (*on_key_change)(void* user_data, KeyEvent* event);
     GLFWwindow* glfw_window;
 } Window;
 
 typedef struct {
+    Dispatcher* dispatcher;
     const char* title;
     i32 width;
     i32 height;
     bool vsync;
-    void* user_data;
-    void (*on_close)(void* user_data);
-    void (*on_key_change)(void* user_data, KeyEvent* event);
 } WindowConfig;
 
 /**
